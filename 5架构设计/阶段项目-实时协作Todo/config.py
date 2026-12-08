@@ -17,3 +17,7 @@ REDIS_URL: str = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 
 # JWT 签名密钥（部署时必须用环境变量覆盖）
 SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-secret-change-me")
+
+# Celery：broker 收任务（Redis db0），backend 存结果（Redis db1）
+CELERY_BROKER_URL: str = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+CELERY_RESULT_BACKEND: str = os.getenv("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/1")

@@ -62,8 +62,8 @@
 | 1 | 骨架 + 数据模型（users / todo_lists / list_members / todos）+ Alembic | ✅ 2026-12-04 |
 | 2 | REST：清单、成员、todo CRUD + 权限 + 索引 | ✅ 2026-12-08（check_task2.py 44 项） |
 | 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | ✅ 2026-12-08（check_task3.py 17 项） |
-| 4 | Celery 到期提醒（beat → worker → WS） | 🔄 进行中 |
-| 5 | Docker Compose 多服务编排 + 端到端验证 | ⬜ |
+| 4 | Celery 到期提醒（beat → worker → WS） | ✅ 2026-12-08（check_task4.py 12 项） |
+| 5 | Docker Compose 多服务编排 + 端到端验证 | 🔄 进行中 |
 
 ## Task 1 操作步骤
 
@@ -142,3 +142,32 @@ psql collab_todo_db -c "\dt"
 ```
 
 全部 ✅ 即 Task 3 完成。
+
+## Task 4 操作步骤
+
+已给好、不用改：
+
+- `celery_app.py` — broker（Redis db0）/ backend（Redis db1）+ Beat 每 60 秒投递 `scan_due_todos`
+- `config.py` — `CELERY_BROKER_URL` / `CELERY_RESULT_BACKEND`
+- `check_task4.py`
+
+你要实现 `tasks.py` 的 TODO 1–3：
+
+1. 查询：`done=false AND reminded=false AND due_at 非空 AND due_at <= now`
+2. 每条标记 `reminded = True`，先 `commit`
+3. commit 之后 `events.publish_event(list_id, {"type": "reminder", "todo": {...}})`
+
+检查（用 `task.apply()` 同步执行，不需要起 worker）：
+
+```bash
+../../.venv/bin/python check_task4.py
+```
+
+真实运行（两个终端）：
+
+```bash
+../../.venv/bin/celery -A celery_app worker --loglevel=info --pool=solo
+../../.venv/bin/celery -A celery_app beat --loglevel=info
+```
+
+全部 ✅ 即 Task 4 完成。
