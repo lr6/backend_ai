@@ -1,0 +1,10 @@
+# 不要把「本机环境」和「测试产物」打进镜像
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.git/
+.gitignore
+.env
+.DS_Store

@@ -63,7 +63,9 @@
 | 2 | REST：清单、成员、todo CRUD + 权限 + 索引 | ✅ 2026-12-08（check_task2.py 44 项） |
 | 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | ✅ 2026-12-08（check_task3.py 17 项） |
 | 4 | Celery 到期提醒（beat → worker → WS） | ✅ 2026-12-08（check_task4.py 12 项） |
-| 5 | Docker Compose 多服务编排 + 端到端验证 | 🔄 进行中 |
+| 5 | Docker Compose 多服务编排 + 端到端验证 | ✅ 2026-12-08（check_task5.py 17 项） |
+
+🎉 五个 Task 全部完成：check_task1–5 共 **120 项断言全绿**。
 
 ## Task 1 操作步骤
 
@@ -171,3 +173,44 @@ psql collab_todo_db -c "\dt"
 ```
 
 全部 ✅ 即 Task 4 完成。
+
+## Task 5 操作步骤
+
+你要写：`Dockerfile` 的 6 条指令（TODO）。其余已给好：
+
+- `docker-compose.yml` — 六个服务
+- `.dockerignore` — 别把 `.venv` / 缓存打进镜像
+- `check_task5.py` — 端到端检查
+
+读 compose 时重点看三处：
+
+1. **容器之间用服务名当主机名**：`postgres` / `redis`，不是 `localhost`
+2. **healthcheck + `depends_on: condition: service_healthy`**：启动 ≠ 就绪
+3. **`migrate` 一次性服务 + `service_completed_successfully`**：迁移成功退出后，api/worker/beat 才启动
+
+启动（先确保 Docker Desktop 在运行）：
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+docker compose logs -f api     # 可选，看启动日志
+```
+
+检查：
+
+```bash
+../../.venv/bin/python check_task5.py
+```
+
+它会验证：六个服务状态 → API 可用 → 注册/建清单/建到期 todo → 通过真实 broker 投递 `scan_due_todos` 给 worker → 宿主机订阅容器 Redis（6380）收到 reminder → 容器 Postgres 里 `reminded=true`。
+
+收尾：
+
+```bash
+docker compose down -v     # 连数据卷一起删
+```
+
+全部 ✅ 即 Task 5 完成，第五阶段收尾。
+
+> 端口说明：宿主机 5432 / 6379 已被本机的 PostgreSQL / Redis 占用，
+> 所以容器映射到 **5433** / **6380**；api 用 8000。

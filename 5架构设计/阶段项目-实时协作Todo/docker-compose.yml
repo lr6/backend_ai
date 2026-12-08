@@ -1,0 +1,102 @@
+# 第五阶段 · 阶段项目 · Task 5 — docker-compose.yml
+#
+# 一条命令起全套：postgres / redis / migrate（一次性）/ api / worker / beat
+#
+# 宿主机端口（避开本机已在用的 PG 5432 和 Redis 6379）：
+#   api       8000 -> 8000
+#   postgres  5433 -> 5432
+#   redis     6380 -> 6379
+#
+# 容器之间用「服务名」当主机名：postgres / redis，不是 localhost。
+#
+# 启动：docker compose up -d --build
+# 状态：docker compose ps -a
+# 日志：docker compose logs -f api（或 worker / beat / migrate）
+# 停止：docker compose down      （保留数据卷）
+# 清空：docker compose down -v   （连数据卷一起删）
+
+services:
+  # ---------- 数据库 ----------
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: collab
+      POSTGRES_PASSWORD: collab
+      POSTGRES_DB: collab
+    ports:
+      - "5433:5432"
+    volumes:
+      # 命名卷：容器删了数据还在；down -v 才清空
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready 成功返回 0 才算「健康」
+      test: ["CMD-SHELL", "pg_isready -U collab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------- Redis（事件频道 + Celery broker/backend）----------
+  redis:
+    image: redis:7
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------- 一次性迁移 ----------
+  # 跑 alembic upgrade head 后退出；下面三个服务等它成功完成再启动
+  migrate:
+    build: .
+    command: alembic upgrade head
+    environment: &app-env    # 第一个定义，下面的服务用 *app-env 复用
+      DATABASE_URL: postgresql+psycopg://collab:collab@postgres:5432/collab
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      SECRET_KEY: compose-dev-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ---------- API（REST + WebSocket）----------
+  api:
+    build: .
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully   # 迁移成功退出后才启动
+      redis:
+        condition: service_healthy                  # WS 监听任务要连 Redis
+
+  # ---------- Celery worker（执行 scan_due_todos）----------
+  worker:
+    build: .
+    command: celery -A celery_app worker --loglevel=info --pool=solo
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ---------- Celery beat（每 60 秒投递任务）----------
+  beat:
+    build: .
+    command: celery -A celery_app beat --loglevel=info
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
