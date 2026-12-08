@@ -21,7 +21,7 @@ User 和 ListMember 已经给好（ListMember 重点看联合主键）。
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import DateTime, ForeignKey, Index, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -94,6 +94,18 @@ class ListMember(Base):
     list: Mapped["TodoList"] = relationship(back_populates="members")
     user: Mapped["User"] = relationship(back_populates="memberships")
 
+    # TODO 15：给 user_id 单独建索引
+    #   联合主键 (list_id, user_id) 只能加速「先按 list_id 查」；
+    #   GET /lists 的查询条件只有 user_id（我参与的所有清单），
+    #   用不上这个主键的最左前缀 → 全表扫描。
+    #   写法（写在类里，和其它属性同级）：
+    #       __table_args__ = (
+    #           Index("ix_list_members_user_id", "user_id"),
+    #       )
+    __table_args__ = (
+        Index("ix_list_members_user_id", "user_id"),
+    )
+
 
 # ===== 待办 =====
 class Todo(Base):
@@ -124,6 +136,24 @@ class Todo(Base):
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     list: Mapped["TodoList"] = relationship(back_populates="todos")
     creator: Mapped["User"] = relationship()
+
+    # TODO 16：给 list_id 建索引
+    #   PG 不会因为外键自动建索引。
+    #   GET /lists/{list_id}/todos 按 list_id 查，没有索引就是全表扫描。
+    #   Index("ix_todos_list_id", "list_id")
+
+    # TODO 17：给 Celery 到期扫描建「部分索引」
+    #   Task 4 的扫描条件：
+    #       done = false AND reminded = false AND due_at <= 现在
+    #   大部分 todo 是已完成的，给全部行建索引浪费空间。
+    #   部分索引只收「未完成且有 due_at」的行：
+    #       Index("ix_todos_due_at_pending", "due_at",
+    #             postgresql_where=text("done = false AND due_at IS NOT NULL"))
+    #   上面两个 Index 和 TODO 16 一起放进同一个 __table_args__ 元组。
+    __table_args__ = (
+        Index("ix_todos_list_id", "list_id"),
+        Index("ix_todos_due_at_pending", "due_at", postgresql_where=text("done = false and due_at IS NOT NULL"))
+    )
 
 
 
@@ -208,6 +238,41 @@ if __name__ == "__main__":
             check("reminded 非空且默认 False",
                   (not c.nullable) and c.default is not None and c.default.arg is False,
                   f"nullable={c.nullable}, default={c.default}")
+
+    # ---------- 索引（Task 2）----------
+    def index_by_name(table, name):
+        for ix in table.indexes:
+            if ix.name == name:
+                return ix
+        return None
+
+    if "list_members" in tables:
+        t = tables["list_members"]
+        ix = index_by_name(t, "ix_list_members_user_id")
+        check("list_members 有 user_id 索引",
+              ix is not None and [c.name for c in ix.columns] == ["user_id"],
+              f"实际索引 {[i.name for i in t.indexes]}")
+
+    if "todos" in tables:
+        t = tables["todos"]
+        ix = index_by_name(t, "ix_todos_list_id")
+        check("todos 有 list_id 索引",
+              ix is not None and [c.name for c in ix.columns] == ["list_id"],
+              f"实际索引 {[i.name for i in t.indexes]}")
+
+        ix = index_by_name(t, "ix_todos_due_at_pending")
+        if ix is None:
+            check("todos 有到期部分索引", False, "缺少 ix_todos_due_at_pending")
+        else:
+            check("到期部分索引按 due_at 建",
+                  [c.name for c in ix.columns] == ["due_at"],
+                  f"实际列 {[c.name for c in ix.columns]}")
+            try:
+                where = ix.dialect_options["postgresql"]["where"]
+            except Exception:
+                where = None
+            check("到期部分索引带 WHERE 条件（done = false ...）",
+                  where is not None, "缺少 postgresql_where")
 
     # ---------- relationship 两端镜像 ----------
     # 有表缺失时 mappers 无法配置，跳过这一段（否则会抛 InvalidRequestError）

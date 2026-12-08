@@ -60,8 +60,8 @@
 | Task | 内容 | 状态 |
 |------|------|------|
 | 1 | 骨架 + 数据模型（users / todo_lists / list_members / todos）+ Alembic | ✅ 2026-12-04 |
-| 2 | REST：清单、成员、todo CRUD + 权限 + 索引 | 🔄 进行中 |
-| 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | ⬜ |
+| 2 | REST：清单、成员、todo CRUD + 权限 + 索引 | ✅ 2026-12-08（check_task2.py 44 项） |
+| 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | 🔄 进行中 |
 | 4 | Celery 到期提醒（beat → worker → WS） | ⬜ |
 | 5 | Docker Compose 多服务编排 + 端到端验证 | ⬜ |
 
@@ -87,3 +87,30 @@ psql collab_todo_db -c "\dt"
 ```
 
 全部 ✅ 即 Task 1 完成。
+
+## Task 2 操作步骤
+
+```bash
+# 1. 实现权限公共函数
+#    deps.py            TODO 1–2（get_member_list / get_owner_list）
+# 2. 实现清单 + 成员路由
+#    routers/lists.py   TODO 3–9（创建/列表/详情/删除 + 成员增删查）
+# 3. 实现 todo 路由
+#    routers/todos.py   TODO 10–14（_get_todo + 增删改查）
+# 4. 加索引
+#    models.py          TODO 15–17（user_id / list_id / 到期部分索引）
+
+# 5. 模型自测（含索引检查）
+../../.venv/bin/python models.py
+
+# 6. 生成第二个迁移（只包含索引）
+../../.venv/bin/alembic revision --autogenerate -m "add indexes"
+#    检查：应出现 3 个 op.create_index，
+#    ix_todos_due_at_pending 带 postgresql_where=...
+../../.venv/bin/alembic upgrade head
+
+# 7. 端到端检查：清单/成员/权限/todo/索引
+../../.venv/bin/python check_task2.py
+```
+
+全部 ✅ 即 Task 2 完成。
