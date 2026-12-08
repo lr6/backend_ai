@@ -61,8 +61,8 @@
 |------|------|------|
 | 1 | 骨架 + 数据模型（users / todo_lists / list_members / todos）+ Alembic | ✅ 2026-12-04 |
 | 2 | REST：清单、成员、todo CRUD + 权限 + 索引 | ✅ 2026-12-08（check_task2.py 44 项） |
-| 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | 🔄 进行中 |
-| 4 | Celery 到期提醒（beat → worker → WS） | ⬜ |
+| 3 | WebSocket 实时同步（房间 = 清单）+ Redis Pub/Sub 桥 | ✅ 2026-12-08（check_task3.py 17 项） |
+| 4 | Celery 到期提醒（beat → worker → WS） | 🔄 进行中 |
 | 5 | Docker Compose 多服务编排 + 端到端验证 | ⬜ |
 
 ## Task 1 操作步骤
@@ -114,3 +114,31 @@ psql collab_todo_db -c "\dt"
 ```
 
 全部 ✅ 即 Task 2 完成。
+
+## Task 3 操作步骤
+
+已给好、不用改：
+
+- `events.py` — `publish_event` 发事件 + Redis 监听任务转给本进程 WS
+- `main.py` — lifespan 里启动/关闭监听任务
+- 事件协议（HTTP 和 Celery 统一用）：
+  ```json
+  {"list_id": 10, "type": "todo.created", "todo": {...}}
+  {"list_id": 10, "type": "todo.updated", "todo": {...}}
+  {"list_id": 10, "type": "todo.deleted", "todo_id": 5}
+  ```
+
+你要实现：
+
+- `ws.py` TODO 1–4：
+  - `ConnectionManager.connect / disconnect / broadcast_to_room`（房间 = 清单 id）
+  - `/ws/lists/{list_id}?token=...` 端点：accept → query token 鉴权 → 成员校验 → 进房间 → 循环（支持 ping/pong）
+- `routers/todos.py` TODO 5–7：创建/更新/删除 commit 之后调用 `events.publish_event`
+
+检查（需要 Redis 在跑）：
+
+```bash
+../../.venv/bin/python check_task3.py
+```
+
+全部 ✅ 即 Task 3 完成。

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import events
 import models
 import schemas
 from database import get_db
@@ -78,6 +79,12 @@ def create_todo(
     db.add(todo)
     db.commit()
     db.refresh(todo)
+
+    events.publish_event(list_id, {
+        "type": "todo.created",
+        "todo": schemas.TodoRead.model_validate(todo).model_dump(mode="json"),
+    })
+
     return todo
 
 
@@ -141,6 +148,12 @@ def update_todo(
         setattr(todo, key, val)
     db.commit()
     db.refresh(todo)
+
+    events.publish_event(list_id, {
+        "type": "todo.updated",
+        "todo": schemas.TodoRead.model_validate(todo).model_dump(mode="json"),
+    })
+
     return todo
 
 
@@ -165,4 +178,9 @@ def delete_todo(
     todo = _get_todo(list_id, todo_id, db)
     db.delete(todo)
     db.commit()
+
+    events.publish_event(list_id, {
+        "type": "todo.deleted",
+        "todo_id": todo_id,
+    })
     return None
