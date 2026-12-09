@@ -11,12 +11,12 @@
 | 项目 | 值 |
 |------|-----|
 | **当前阶段** | 第六阶段：生产就绪 |
-| **当前学习项** | 27 structlog（⬜ 未开始）|
-| **总进度** | 主路线 **26 / 32**（第一至第五阶段全部完成 + 阶段项目） |
+| **当前学习项** | 28 Prometheus + Grafana（⬜ 未开始）|
+| **总进度** | 主路线 **27 / 32**（第一至第五阶段全部完成 + 阶段项目 + 27 structlog） |
 | **预科进度** | 第零阶段 **6 / 6** ✅ |
 | **已完成阶段** | 第零阶段 ✅、第一阶段 ✅、第二阶段 ✅、第三阶段 ✅、第四阶段 ✅、第五阶段 ✅ |
-| **最近学习日期** | 2026-12-08 |
-| **最近学习内容** | 第五阶段阶段项目 实时协作 Todo ✅ 全部完成（Task 1–5，check_task1–5 共 120 项断言全绿；四表模型、REST+权限+索引、WS 房间广播、Celery 到期提醒、Docker Compose 六服务）|
+| **最近学习日期** | 2026-12-09 |
+| **最近学习内容** | 27 structlog ✅ 结构化日志：bind 不可变、processors 链、wrapper_class 级别过滤、脱敏、bound_contextvars、log.exception、JSONRenderer；FastAPI 中间件 request_id 集成 check.py 26 项全绿 |
 
 > **进度口径**：32 项指 `FRONTEND_TO_FULLSTACK.md` 里编号 1–32 的主路线；第零阶段 0.1–0.6 是 Python 预科，不在编号内，单独计 6/6。已学主题合计 26 + 6 = 32 个。
 
@@ -138,7 +138,7 @@
 
 | # | 状态 | 学习项 | 完成日期 | 笔记 |
 |---|------|--------|---------|------|
-| 27 | ⬜ | **structlog** — 结构化日志 | — | — |
+| 27 | ✅ | **structlog** — 结构化日志 | 2026-12-09 | 日志≠print（级别/时间戳/结构化字段）；bind 返回新 logger（不可变链）；`**` 打包/拆包；configure 的 processors 链 + wrapper_class 级别过滤（低于级别方法直接 return None）；processor 签名 `(logger, method_name, event_dict)`；redact 脱敏；bound_contextvars 请求级上下文 + merge_contextvars；log.exception 必须在 except 内 + format_exc_info；ConsoleRenderer vs JSONRenderer；FastAPI 中间件 request_id 集成 |
 | 28 | ⬜ | **Prometheus + Grafana** — Metrics、监控面板 | — | — |
 | 29 | ⬜ | **Circuit Breaker** — 熔断、降级、重试 | — | — |
 | 30 | ⬜ | **Rate Limiting** — 限流算法、slowapi | — | — |
@@ -210,6 +210,7 @@
 | 2026-12-08 | 阶段项目 实时协作 Todo · Task 2 ✅ 完成 | 清单/成员/todo 共 9 个接口 + 3 个索引，check_task2.py **44 项全绿**。核心：权限两层 `get_member_list`（非成员 404，不泄露存在性）/ `get_owner_list`（成员非 owner 403）；设计 A 让 GET /lists 只需按 user_id join 成员表；创建清单 `add → flush（拿 todo_list.id）→ 插 owner 成员行 → commit`；todo 嵌套路由 + `_get_todo(id, list_id)` 防 IDOR；`db.scalar`（单条）vs `db.scalars().all()`（结果集）；联合主键 `db.get(ListMember, (list_id, user_id))`；`exclude_unset` 区分「没传」与「传 null」；索引：`list_members(user_id)` 补最左前缀、`todos(list_id)`、到期部分索引 `WHERE done = false AND due_at IS NOT NULL`。**用户主动提问**：get_member_list 干啥（用 Vue 路由守卫类比）、join 语句看不懂（用 join 后的临时大表逐行推演）、「清单 id 和 owner_id 一匹配就行」（混淆 owner 与成员，用 Bob 被拒反例讲）、「直接查所有有我的清单」（区分单张 vs 全部）。**踩坑**：TODO1 漏 `return`；TODO2 try/except 把自己抛的 403 吞成 404 + 裸 `except`；TODO3 `list_id = db.flush()`（flush 返回 None）；TODO4 `db.scalar(stmt).all()`（应为 `scalars`）；TODO7 列表推导卡住；TODO11 `db.refresg`、TODO12 `stmt.shere` 拼写；索引名少 s；`__table_args__` 单元素漏逗号 → `ArgumentError: must be a tuple`；Todo 类两个 `__table_args__` 后者覆盖前者。迁移 `eaf5e36ee79d`（3 个索引，部分索引带 postgresql_where）。 |
 | 2026-12-04 | 阶段项目 实时协作 Todo · Task 1 ✅ 完成 | 新建 `collab_todo_db`，`5架构设计/阶段项目-实时协作Todo/`。核心：共享清单 = 多对多，`list_members` 用 `(list_id, user_id)` 联合主键天然防重复；`todos` 同时有 `list_id`（属于哪张清单）和 `created_by`（谁加的），与 `todo_lists.owner_id` 三者分工；`due_at` 用 `DateTime(timezone=True)`，`reminded` 标记提醒已发防重复推送；relationship 三向镜像（User.owned_lists ↔ TodoList.owner、TodoList.members ↔ ListMember.list、TodoList.todos ↔ Todo.list、ListMember.user ↔ User.memberships）+ `cascade="all, delete-orphan"`。**设计选择 A**：owner 也写入 `list_members`，权限判断统一为「成员行是否存在」，`owner_id` 只用于管理员操作。探底：Q2 HTTP→WS 推送链路答对、Q3 跨进程用 Redis Pub/Sub 答对；但看不懂表关系图，用具体数据行 + `list_id`/`created_by` 例子讲透。踩坑：`ForeignKey("user.id")` 单复数（表名 users，不是类名 User），导致两条测试连锁失败。用户主动要求逐个解释四个模型（含 owned_lists 是 TodoList、memberships 是 ListMember 的形状差异）。Alembic autogenerate → upgrade → psql 验证四表 + 联合主键 + FK + `joined_at DEFAULT now()`，check_task1.py 全绿。 |
 | 2026-12-01 | 26 WebSockets ✅ 完成 | 6 练习 18 项断言全绿 + Review。环境：FastAPI 0.141 / starlette 1.6 / TestClient.websocket_connect。核心：WS 起点是带 `Upgrade: websocket` 的 HTTP 请求，`101 Switching Protocols` 后 TCP 连接被征用为全双工帧通道（keep-alive 也解决不了"服务器主动推"）；FastAPI 端点 accept 必须先、函数体=连接一生、`while True` 常态、`WebSocketDisconnect` 是正常退出；**函数 return → 前端 onclose(1000)** 不是 onerror（用户猜错）；ConnectionManager 的 active 存**连接对象本身**（用户先答"客户端 id"）、broadcast 遍历 `list()` 拷贝；房间 dict[str, list] + `setdefault` 取或建；**`get(room, []).append` 只读不写、静默失效**（用户不知道）；浏览器 WS API 不能带 Authorization 头 → query token / cookie / 首消息，先 accept 再 `close(1008)` 客户端才拿得到关闭码；HTTP POST 与 WS 端点共享进程内 manager；多 worker 时内存表互不可见（用户答"不知道 B 能不能收到"）→ Redis Pub/Sub，用户能完整复述路径；sticky session 不解决跨进程广播。踩坑：练习2 JS 迁移四连（`push` / `accept()` 未 await 且存 None / `pop(值)` / `send_text` 缺 await）；练习3 同名对象拿错（类内用模块级 `rooms` 实例、`self.disconnect(self, ws)`、`rooms.remove(room)`）+ 房间覆盖赋值 + get/setdefault 分不清；问"leave 看不懂"→ 用 red 房间 A/B 逐行走；练习4、练习5 后半、练习6 用户说不会写 → Claude 补写并讲解（建议遮住练习6默写）。**Claude 的锅**：未实现端点不 accept 导致 TestClient 挂死 120s，已给每个测试加 `signal.alarm(5)` 超时。笔记见 `5架构设计/26WebSockets/notes.md`。 |
+| 2026-12-09 | 27 structlog ✅ 完成 · 第六阶段开篇 | 6 练习全绿 + FastAPI 集成 `check.py` **26 项断言全绿**。环境：`structlog 26.1.0`（装进项目 `.venv`）。核心：日志 = 带级别/时间戳/结构化字段的事件，`print` 只是文本；`bind` **返回新 logger**（不可变链，父级不被污染）；`**fields` 打包/拆包对称（定义收、调用拆）；`configure` 两件事——processors 链（dict 依次变形，Renderer 最后变字符串）与 wrapper_class（`make_filtering_bound_logger` 把低于级别的方法换成**直接 return None**，不是打完再过滤）；processor 签名 `(logger, method_name, event_dict)`，返回 dict/str/`DropEvent`；`redact` 脱敏用推导式**新建** dict 不改入参；`bound_contextvars` 靠 contextvars 在**打日志那一刻**查当前上下文，退出 with 自动清理，前提是链里有 `merge_contextvars`；`log.exception` 必须在 except 内调用，要 `format_exc_info` 才把 traceback 变成 `exception` 字段；`ConsoleRenderer` 开发 / `JSONRenderer` 生产；集成：中间件 `clear → bind_contextvars(request_id, method, path) → try/except/else/finally`，成功打 request_finished + 回显 `X-Request-ID`，异常打 request_failed + traceback，finally 清上下文，请求之间互不串。**探底 Q1/Q2 全「不知道」、bind 题「不清楚」、空转检查题「不知道」→ 均直接讲解**。练习 1 三轮才过（get_logger 新建忽略 base → `bind(base)` 位置参数 TypeError → `for key,val in fields` 解包失败 → 返回值丢失），根因是没建立「复制+返回」与 `**` 拆包模型，最后 Claude 写出 `base.bind(**fields)` 讲透；练习 2 用户要求 Claude 写后说「看不懂」→ 拆四块积木分别实跑（StringIO+redirect、getattr 级别数字、configure 过滤、reset_defaults）；练习 3–6 用户要求 Claude 写并逐行讲。**Claude 自己的错**：说「logger 必须在 with 内创建」不准确——get_logger/bind 是懒代理，第一次打日志才创建 PrintLogger，且 `file is stdout` 时渲染取当前 sys.stdout，只要打日志动作在 with 内即可，已向用户更正。踩坑：`bind(fields)` 位置参数、dict 遍历只得 key、bind 返回值丢弃、processor 不能直接塞 `list.append`、JSONRenderer 要先实例化、无 merge_contextvars 字段不出现、无 format_exc_info 看不到 traceback、测试间不 reset_defaults 全局配置污染。笔记见 `6生产就绪/27structlog/notes.md`。 |
 
 ---
 
