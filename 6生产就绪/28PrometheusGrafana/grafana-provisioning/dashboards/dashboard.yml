@@ -1,0 +1,13 @@
+# Grafana 仪表盘自动配置：从指定目录加载 JSON 面板
+apiVersion: 1
+
+providers:
+  - name: "todo-api"
+    orgId: 1
+    folder: ""
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 5
+    allowUiUpdates: true
+    options:
+      path: /home/zhibo/backend_ai/6生产就绪/28PrometheusGrafana/grafana-provisioning/dashboards

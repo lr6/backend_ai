@@ -1,0 +1,18 @@
+# Prometheus 配置 — 本章演示用
+global:
+  scrape_interval: 2s       # 演示用 2 秒；生产通常 15s
+  scrape_timeout: 1s
+  evaluation_interval: 2s   # 告警规则评估间隔
+
+scrape_configs:
+  # 抓我们自己的 FastAPI 应用
+  - job_name: "todo-api"
+    static_configs:
+      - targets: ["localhost:8000"]
+        labels:
+          env: "dev"
+
+  # 抓 Prometheus 自己（它也会暴露 /metrics）
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
