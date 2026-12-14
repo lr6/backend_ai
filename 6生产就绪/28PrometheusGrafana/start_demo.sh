@@ -16,6 +16,8 @@ for port in 8000 9090 3000; do
   fi
 done
 
+# 演示数据每次重建，避免旧 TSDB 让就绪判断误读上一轮的数据
+rm -rf /tmp/prometheus28-data
 mkdir -p /tmp/prometheus28-data
 
 nohup "$UVICORN" app:app --host 127.0.0.1 --port 8000 --app-dir "$ROOT" \
@@ -30,6 +32,7 @@ nohup "$PROM_BIN" \
 echo $! >/tmp/prom28.pid
 
 GF_PATHS_PROVISIONING="$ROOT/grafana-provisioning" \
+GF_DASHBOARDS_PATH="$ROOT/grafana-provisioning/dashboards" \
 GF_SERVER_HTTP_ADDR=127.0.0.1 \
 GF_SERVER_HTTP_PORT=3000 \
 GF_AUTH_ANONYMOUS_ENABLED=true \

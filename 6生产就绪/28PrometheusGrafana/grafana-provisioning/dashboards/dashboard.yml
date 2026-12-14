@@ -10,4 +10,5 @@ providers:
     updateIntervalSeconds: 5
     allowUiUpdates: true
     options:
-      path: /home/zhibo/backend_ai/6生产就绪/28PrometheusGrafana/grafana-provisioning/dashboards
+      # 由启动脚本导出的环境变量决定，避免写死某一台机器的绝对路径
+      path: $GF_DASHBOARDS_PATH

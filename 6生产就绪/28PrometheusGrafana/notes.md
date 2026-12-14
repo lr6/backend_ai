@@ -322,7 +322,7 @@ for le, count in buckets:
 
 ## 四、真实环境与端到端验证
 
-### 环境（WSL Ubuntu 22.04）
+### 环境（WSL Ubuntu 22.04，首次学习时）
 
 系统没有 pip（`No module named ensurepip`）、没有 Docker（WSL 集成未开启）。
 
@@ -331,6 +331,22 @@ for le, count in buckets:
 - 独立二进制（无 Docker）：
   - `~/.local/opt/monitoring/prometheus-3.16.0.linux-amd64/`
   - `~/.local/opt/monitoring/grafana-v11.5.2/`
+
+### 环境（macOS 15.6 / arm64，2026-12-14 补充）
+
+Docker Hub 直连和本机代理都不通，改用 Homebrew 原生二进制：
+
+- `brew install prometheus grafana` → Prometheus 3.17.0、Grafana 13.4.0
+- `prometheus-client 0.26.0` 装进项目 `.venv`（pip 直连 TLS 断，用清华镜像）
+- 启动脚本 `start_demo_mac.sh`：二进制路径用 `brew --prefix` 解析；端口检查用 `lsof`（macOS 没有 `ss`）
+- Grafana 仪表盘目录从写死路径改为环境变量 `GF_DASHBOARDS_PATH`（Grafana provisioning 支持 `$VAR` 展开），WSL 脚本同步更新
+
+macOS 上验证到的两个坑（已修）：
+
+1. 复用 `/tmp/prometheus28-data` 旧 TSDB：重启后查询立刻返回上一轮数据，`check.py --wait` 的就绪判断直接被误导 → 启动时先 `rm -rf` 数据目录
+2. targets 在首次抓取完成前 `health=unknown`，不能用 `up` 查询代替就绪判断 → `wait_ready` 改为读 `/api/v1/targets` 的 `health`，并要求 5xx 速率已出现（`rate` 需要窗口内两个采样点）
+
+结果：`check.py --wait 90` 冷启动 **10 项全绿**。
 
 ### 演示栈
 

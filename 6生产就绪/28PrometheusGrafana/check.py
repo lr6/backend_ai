@@ -40,13 +40,26 @@ def scalar(expr: str):
     return float(result[0]["value"][1])
 
 
+def target_is_up() -> bool:
+    """targets API 里 todo-api 的 health 是否为 up。
+
+    不能用 up 查询判断就绪：如果复用了旧 TSDB，重启后查询会立刻返回
+    上一轮的数据；targets 的 health 才是本次进程真实抓取的结果。
+    """
+    targets = httpx.get(f"{PROM}/api/v1/targets", timeout=5).json()["data"]
+    hit = [t for t in targets.get("activeTargets", []) if t["labels"].get("job") == "todo-api"]
+    return bool(hit) and hit[0]["health"] == "up"
+
+
 def wait_ready(seconds: int) -> None:
     deadline = time.time() + seconds
     while time.time() < deadline:
         try:
-            up = scalar('up{job="todo-api"}')
             qps = scalar("sum(rate(http_requests_total[1m]))")
-            if up == 1.0 and qps is not None and qps > 0:
+            err = scalar('sum(rate(http_requests_total{status=~"5.."}[1m]))')
+            # 5xx 也要等到有速率：刚启动时可能只发生过 1 次 500，
+            # rate() 需要窗口内至少两个采样点，否则会算出 0。
+            if target_is_up() and qps is not None and qps > 0 and err is not None and err > 0:
                 return
         except Exception:
             pass
