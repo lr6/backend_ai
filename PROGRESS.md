@@ -11,14 +11,14 @@
 | 项目 | 值 |
 |------|-----|
 | **当前阶段** | 第六阶段：生产就绪 |
-| **当前学习项** | 30 Rate Limiting（⬜ 未开始） |
-| **总进度** | 主路线 **29 / 32**（第一至第五阶段及其项目全部完成，第六阶段完成 27–29） |
+| **当前学习项** | 31 Kubernetes（⬜ 未开始） |
+| **总进度** | 主路线 **30 / 32**（第一至第五阶段及其项目全部完成，第六阶段完成 27–30） |
 | **预科进度** | 第零阶段 **6 / 6** ✅ |
 | **已完成阶段** | 第零阶段 ✅、第一阶段 ✅、第二阶段 ✅、第三阶段 ✅、第四阶段 ✅、第五阶段 ✅ |
-| **最近学习日期** | 2026-12-17 |
-| **最近学习内容** | 29 Circuit Breaker ✅ 8 道练习、35 项测试全部通过。用 Tenacity 控制重试，手写熔断器，在昵称查询中实现超时降级。 |
+| **最近学习日期** | 2026-12-19 |
+| **最近学习内容** | 30 Rate Limiting ✅ 6 道练习、27 项测试全部通过。用 Redis Lua 实现滑动窗口，使用 slowapi 按用户与 HTTP 方法限流，并验证多 Worker 共享额度。 |
 
-> **进度口径**：32 项指 `FRONTEND_TO_FULLSTACK.md` 里编号 1–32 的主路线；第零阶段 0.1–0.6 是 Python 预科，不在编号内，单独计 6/6。已学主题合计 29 + 6 = 35 个。
+> **进度口径**：32 项指 `FRONTEND_TO_FULLSTACK.md` 里编号 1–32 的主路线；第零阶段 0.1–0.6 是 Python 预科，不在编号内，单独计 6/6。已学主题合计 30 + 6 = 36 个。
 
 ---
 
@@ -141,7 +141,7 @@
 | 27 | ✅ | **structlog** — 结构化日志 | 2026-12-09 | 日志≠print（级别/时间戳/结构化字段）；bind 返回新 logger（不可变链）；`**` 打包/拆包；configure 的 processors 链 + wrapper_class 级别过滤（低于级别方法直接 return None）；processor 签名 `(logger, method_name, event_dict)`；redact 脱敏；bound_contextvars 请求级上下文 + merge_contextvars；log.exception 必须在 except 内 + format_exc_info；ConsoleRenderer vs JSONRenderer；FastAPI 中间件 request_id 集成 |
 | 28 | ✅ | **Prometheus + Grafana** — Metrics、监控面板 | 2026-12-11 | 日志 vs 指标（明细 vs 汇总）、四大黄金信号、Counter/Gauge/Histogram/Summary（判据：会不会下降）、exposition 文本格式、`rsplit` 解析、rate 与重启归零、累计桶与 P95、pull 抓取 + `up`、PromQL（sum by / 5xx 率 / histogram_quantile）、Grafana data source/panel/dashboard；真实 Prometheus 3.16 + Grafana 11.5.2 无 Docker 运行，check.py 10 项全绿 |
 | 29 | ✅ | **Circuit Breaker** — 熔断、降级、重试 | 2026-12-17 | [笔记](6生产就绪/29CircuitBreaker/notes.md) · [练习](6生产就绪/29CircuitBreaker/practice.py) · 三态切换、单次试探、重试与幂等、指数退避、Full Jitter、昵称降级 |
-| 30 | ⬜ | **Rate Limiting** — 限流算法、slowapi | — | — |
+| 30 | ✅ | **Rate Limiting** — 限流算法、slowapi | 2026-12-19 | [笔记](6生产就绪/30RateLimiting/notes.md) · [练习](6生产就绪/30RateLimiting/practice.py) · 固定窗口与滑动窗口、Redis Lua、TTL、按用户与方法限流、多 Worker 共享额度 |
 | 31 | ⬜ | **Kubernetes** — Pod、Service、Deployment | — | — |
 | 32 | ⬜ | **System Design** — 设计经典系统 | — | — |
 
@@ -213,6 +213,7 @@
 | 2026-12-09 | 27 structlog ✅ 完成 · 第六阶段开篇 | 6 练习全绿 + FastAPI 集成 `check.py` **26 项断言全绿**。环境：`structlog 26.1.0`（装进项目 `.venv`）。核心：日志 = 带级别/时间戳/结构化字段的事件，`print` 只是文本；`bind` **返回新 logger**（不可变链，父级不被污染）；`**fields` 打包/拆包对称（定义收、调用拆）；`configure` 两件事——processors 链（dict 依次变形，Renderer 最后变字符串）与 wrapper_class（`make_filtering_bound_logger` 把低于级别的方法换成**直接 return None**，不是打完再过滤）；processor 签名 `(logger, method_name, event_dict)`，返回 dict/str/`DropEvent`；`redact` 脱敏用推导式**新建** dict 不改入参；`bound_contextvars` 靠 contextvars 在**打日志那一刻**查当前上下文，退出 with 自动清理，前提是链里有 `merge_contextvars`；`log.exception` 必须在 except 内调用，要 `format_exc_info` 才把 traceback 变成 `exception` 字段；`ConsoleRenderer` 开发 / `JSONRenderer` 生产；集成：中间件 `clear → bind_contextvars(request_id, method, path) → try/except/else/finally`，成功打 request_finished + 回显 `X-Request-ID`，异常打 request_failed + traceback，finally 清上下文，请求之间互不串。**探底 Q1/Q2 全「不知道」、bind 题「不清楚」、空转检查题「不知道」→ 均直接讲解**。练习 1 三轮才过（get_logger 新建忽略 base → `bind(base)` 位置参数 TypeError → `for key,val in fields` 解包失败 → 返回值丢失），根因是没建立「复制+返回」与 `**` 拆包模型，最后 Claude 写出 `base.bind(**fields)` 讲透；练习 2 用户要求 Claude 写后说「看不懂」→ 拆四块积木分别实跑（StringIO+redirect、getattr 级别数字、configure 过滤、reset_defaults）；练习 3–6 用户要求 Claude 写并逐行讲。**Claude 自己的错**：说「logger 必须在 with 内创建」不准确——get_logger/bind 是懒代理，第一次打日志才创建 PrintLogger，且 `file is stdout` 时渲染取当前 sys.stdout，只要打日志动作在 with 内即可，已向用户更正。踩坑：`bind(fields)` 位置参数、dict 遍历只得 key、bind 返回值丢弃、processor 不能直接塞 `list.append`、JSONRenderer 要先实例化、无 merge_contextvars 字段不出现、无 format_exc_info 看不到 traceback、测试间不 reset_defaults 全局配置污染。笔记见 `6生产就绪/27structlog/notes.md`。 |
 | 2026-12-11 | 28 Prometheus + Grafana ✅ 完成 | 练习 1–7 全绿（18 项断言）+ **真实 Prometheus/Grafana 栈 check.py 10 项全绿**。核心：监控四大黄金信号（Latency/Traffic/Errors/Saturation）；日志=明细小票、指标=汇总账本（贵/慢/存不久）；Counter 只增、Gauge 可增可减、Histogram 累计桶、Summary 客户端分位；判据「会不会下降」；exposition 三要素（名字+labels+值），`le` 是 ≤ 且桶累计，`+Inf` = `_count`；rate=增长量/秒且 `curr<prev` 视为重启；P95=第一个累计 ≥95% 的桶（真实实现桶内插值）；Prometheus 是 **pull**，`up` 自动生成（1 活 / 0 抓不到）；PromQL `sum by (path) rate()`、5xx 占比、`histogram_quantile(0.95, sum by (le) ...)`；Grafana=可视化外壳（数据源/面板/仪表盘/告警）。**探底 Q1/Q2 全不知道 → 直接讲**；概念错题：活跃 WS 连接数答 Counter（应为 Gauge，没意识到会断开下降）；「日志为何不能当指标」答不出；练习 1/2/7 用户明确要求 Claude 写并逐行讲；练习 3/5/6 一次做对；练习 4 拼写 `startswidth` + 行尾空格；主动提问 HELP 行、`registry=registry`、空行/# 注释跳过写法；检查题 up=0 vs Counter 不涨答对。环境：WSL 无 pip/ensurepip/Docker → 装 uv + `.venv`（Python 3.10），下载 Prometheus 3.16.0 + Grafana 11.5.2 独立二进制到 `~/.local/opt/monitoring/`；app.py / load.py / prometheus.yml / grafana provisioning / start_demo.sh / stop_demo.sh；现场演示 kill 服务 up 1→0→1。Claude 的锅：测试块多调一次 /hello（计数错）、load.py 只捕获 URLError 被 ConnectionResetError 崩掉（改 OSError）、旧 uvicorn 子进程占端口。笔记见 `6生产就绪/28PrometheusGrafana/notes.md`。 |
 | 2026-12-17 | 29 Circuit Breaker ✅ 完成 | 8 道练习、35/35 项测试通过。由 Todo 等待下游理解级联故障，区分重试次数和尝试次数、固定退避和随机上限。修正清零后仍自增、open 到期不放行、试探失败漏切回 open、实例方法调用缺 now 等问题。综合练习中理解 except 内 return 会结束函数，拒绝不记结果，放行后只记录一次最终结果。同步模拟下游与时钟。提问、逐次纠错和复测时间线见[学习笔记](6生产就绪/29CircuitBreaker/notes.md)。 |
+| 2026-12-19 | 30 Rate Limiting ✅ 完成 | 6 道练习、27/27 项测试通过。纠正固定窗口 TTL 写死、放行分支漏 return、Lua 范围边界与 ZADD 参数顺序。用 ZSet 记录唯一请求，放行后刷新 TTL。20 个并发请求争最后 1 个名额，仅放行 1 个。slowapi 按用户 ID 与 HTTP 方法计数。练习 6 两个应用共享额度，A → B → A 返回 200、200、429。讨论 Pub/Sub 漏消息，四进程实测共享 Redis 将放行数从 400 降至 100。[学习笔记与纠错记录](6生产就绪/30RateLimiting/notes.md) |
 
 ---
 
