@@ -11,14 +11,14 @@
 | 项目 | 值 |
 |------|-----|
 | **当前阶段** | 第六阶段：生产就绪 |
-| **当前学习项** | 31 Kubernetes（⬜ 未开始） |
-| **总进度** | 主路线 **30 / 32**（第一至第五阶段及其项目全部完成，第六阶段完成 27–30） |
+| **当前学习项** | 32 System Design（⬜ 未开始） |
+| **总进度** | 主路线 **31 / 32**（第一至第五阶段及其项目全部完成，第六阶段完成 27–31） |
 | **预科进度** | 第零阶段 **6 / 6** ✅ |
 | **已完成阶段** | 第零阶段 ✅、第一阶段 ✅、第二阶段 ✅、第三阶段 ✅、第四阶段 ✅、第五阶段 ✅ |
-| **最近学习日期** | 2026-12-19 |
-| **最近学习内容** | 30 Rate Limiting ✅ 6 道练习、27 项测试全部通过。用 Redis Lua 实现滑动窗口，使用 slowapi 按用户与 HTTP 方法限流，并验证多 Worker 共享额度。 |
+| **最近学习日期** | 2026-12-20 |
+| **最近学习内容** | 31 Kubernetes ✅ 6 道练习、34/34 项测试通过。在 Kind 上验证 Pod 自愈、Service 后端更新、3 → 5 → 3 扩缩容和滚动更新。新副本未就绪时，旧副本继续服务。 |
 
-> **进度口径**：32 项指 `FRONTEND_TO_FULLSTACK.md` 里编号 1–32 的主路线；第零阶段 0.1–0.6 是 Python 预科，不在编号内，单独计 6/6。已学主题合计 30 + 6 = 36 个。
+> **进度口径**：32 项指 `FRONTEND_TO_FULLSTACK.md` 里编号 1–32 的主路线；第零阶段 0.1–0.6 是 Python 预科，不在编号内，单独计 6/6。已学主题合计 31 + 6 = 37 个。
 
 ---
 
@@ -142,7 +142,7 @@
 | 28 | ✅ | **Prometheus + Grafana** — Metrics、监控面板 | 2026-12-11 | 日志 vs 指标（明细 vs 汇总）、四大黄金信号、Counter/Gauge/Histogram/Summary（判据：会不会下降）、exposition 文本格式、`rsplit` 解析、rate 与重启归零、累计桶与 P95、pull 抓取 + `up`、PromQL（sum by / 5xx 率 / histogram_quantile）、Grafana data source/panel/dashboard；真实 Prometheus 3.16 + Grafana 11.5.2 无 Docker 运行，check.py 10 项全绿 |
 | 29 | ✅ | **Circuit Breaker** — 熔断、降级、重试 | 2026-12-17 | [笔记](6生产就绪/29CircuitBreaker/notes.md) · [练习](6生产就绪/29CircuitBreaker/practice.py) · 三态切换、单次试探、重试与幂等、指数退避、Full Jitter、昵称降级 |
 | 30 | ✅ | **Rate Limiting** — 限流算法、slowapi | 2026-12-19 | [笔记](6生产就绪/30RateLimiting/notes.md) · [练习](6生产就绪/30RateLimiting/practice.py) · 固定窗口与滑动窗口、Redis Lua、TTL、按用户与方法限流、多 Worker 共享额度 |
-| 31 | ⬜ | **Kubernetes** — Pod、Service、Deployment | — | — |
+| 31 | ✅ | **Kubernetes** — Pod、Service、Deployment | 2026-12-20 | [笔记](6生产就绪/31Kubernetes/notes.md) · [练习](6生产就绪/31Kubernetes/practice.py) · Kind 部署、Pod 自愈、扩缩容、探针与滚动更新 |
 | 32 | ⬜ | **System Design** — 设计经典系统 | — | — |
 
 > 第六阶段无独立项目，在实际项目中逐步引入这些能力。
@@ -214,6 +214,20 @@
 | 2026-12-11 | 28 Prometheus + Grafana ✅ 完成 | 练习 1–7 全绿（18 项断言）+ **真实 Prometheus/Grafana 栈 check.py 10 项全绿**。核心：监控四大黄金信号（Latency/Traffic/Errors/Saturation）；日志=明细小票、指标=汇总账本（贵/慢/存不久）；Counter 只增、Gauge 可增可减、Histogram 累计桶、Summary 客户端分位；判据「会不会下降」；exposition 三要素（名字+labels+值），`le` 是 ≤ 且桶累计，`+Inf` = `_count`；rate=增长量/秒且 `curr<prev` 视为重启；P95=第一个累计 ≥95% 的桶（真实实现桶内插值）；Prometheus 是 **pull**，`up` 自动生成（1 活 / 0 抓不到）；PromQL `sum by (path) rate()`、5xx 占比、`histogram_quantile(0.95, sum by (le) ...)`；Grafana=可视化外壳（数据源/面板/仪表盘/告警）。**探底 Q1/Q2 全不知道 → 直接讲**；概念错题：活跃 WS 连接数答 Counter（应为 Gauge，没意识到会断开下降）；「日志为何不能当指标」答不出；练习 1/2/7 用户明确要求 Claude 写并逐行讲；练习 3/5/6 一次做对；练习 4 拼写 `startswidth` + 行尾空格；主动提问 HELP 行、`registry=registry`、空行/# 注释跳过写法；检查题 up=0 vs Counter 不涨答对。环境：WSL 无 pip/ensurepip/Docker → 装 uv + `.venv`（Python 3.10），下载 Prometheus 3.16.0 + Grafana 11.5.2 独立二进制到 `~/.local/opt/monitoring/`；app.py / load.py / prometheus.yml / grafana provisioning / start_demo.sh / stop_demo.sh；现场演示 kill 服务 up 1→0→1。Claude 的锅：测试块多调一次 /hello（计数错）、load.py 只捕获 URLError 被 ConnectionResetError 崩掉（改 OSError）、旧 uvicorn 子进程占端口。笔记见 `6生产就绪/28PrometheusGrafana/notes.md`。 |
 | 2026-12-17 | 29 Circuit Breaker ✅ 完成 | 8 道练习、35/35 项测试通过。由 Todo 等待下游理解级联故障，区分重试次数和尝试次数、固定退避和随机上限。修正清零后仍自增、open 到期不放行、试探失败漏切回 open、实例方法调用缺 now 等问题。综合练习中理解 except 内 return 会结束函数，拒绝不记结果，放行后只记录一次最终结果。同步模拟下游与时钟。提问、逐次纠错和复测时间线见[学习笔记](6生产就绪/29CircuitBreaker/notes.md)。 |
 | 2026-12-19 | 30 Rate Limiting ✅ 完成 | 6 道练习、27/27 项测试通过。纠正固定窗口 TTL 写死、放行分支漏 return、Lua 范围边界与 ZADD 参数顺序。用 ZSet 记录唯一请求，放行后刷新 TTL。20 个并发请求争最后 1 个名额，仅放行 1 个。slowapi 按用户 ID 与 HTTP 方法计数。练习 6 两个应用共享额度，A → B → A 返回 200、200、429。讨论 Pub/Sub 漏消息，四进程实测共享 Redis 将放行数从 400 降至 100。[学习笔记与纠错记录](6生产就绪/30RateLimiting/notes.md) |
+| 2026-12-20 | 31 Kubernetes · 练习 1–2 ✅ | 从 Todo API 多副本理解调谐。正确推演 3 → 5 → 2 的扩缩容，独立实现 plan_replicas，6/6 项测试通过，涵盖从零扩容、缩容到零和零副本保持不变。练习 2 最初遍历 pod.spec，漏取 containers 且用点号访问字典。补上 containers、改用 item.get("name") 后仍在 pod.spec 报 AttributeError，最终改用 pod["spec"]["containers"] 按顺序读取容器，3/3 项测试通过。 |
+| 2026-12-20 | 31 Kubernetes · 练习 3 ✅ | Service 标签匹配 7/7 项通过。直接遍历 selector 时尝试解包字符串键导致 ValueError，改用 selector.items() 按 key、val 顺序取值。用 labels.get(key) 处理缺失标签，遇到不匹配立即返回 False，全部匹配才返回 True。 |
+| 2026-12-20 | 31 Kubernetes · 练习 4 ✅ | 能定位 todo 与 todo-api 标签不匹配。初次把显式访问端口 8080 写成 80，复练正确区分 Service 入口 9000 和 FastAPI 监听端口 8000。独立完成 service.yaml，selector、port、targetPort 三项本地检查通过，尚未在集群中验证。 |
+| 2026-12-20 | 31 Kubernetes · 练习 5 ✅ | 起初把 Deployment 的 matchLabels 当成 Service 的选择器。通过 kind 区分两份配置，理解两个选择器独立匹配 Pod 标签，额外的 env 标签不影响匹配。独立完成 deployment.yaml，7/7 项本地检查通过。尚未部署，检查时 Docker daemon 无法连接，kubectl 未列出任何 context。 |
+| 2026-12-20 | 31 Kubernetes · 部署准备 | 理解 kubectl 是客户端、节点失联后的副本补建。讨论一个容器运行多个应用与多 Worker 的区别。正确推算 3 个副本 × 4 个 Worker 各自限流 100 次会合计放行 1200 次，提出用 Redis 共享额度。 |
+| 2026-12-20 | 31 Kubernetes · 构建镜像 | 回顾 docker build -t todo-api:v1 .，能说明 Dockerfile → 镜像 → 容器的关系。在 app/ 中构建只读 FastAPI 示例，实测同一镜像启动的两个容器返回相同的版本和不同的 hostname。已清理临时容器，尚未部署到 K8s。 |
+| 2026-12-20 | 31 Kubernetes · 集群实战 | 理解同一台 Mac 上的 Kind 节点共享宿主机故障风险。用章节目录下的 runtime/kind v0.30.0 创建 todo31 单节点集群，kubectl context 为 kind-todo31。导入 docker.io/library/todo-api:v1 并应用两份 YAML。部署完成后首个请求连接被拒，检查日志确认三个 Uvicorn 均已监听 8000，随后通过集群内 http://todo-service:9000/todos 连续访问 18 次全部成功，三个 Pod 各响应 6 次。尚未配置 readinessProbe，首次失败原因未单独验证。 |
+| 2026-12-20 | 31 Kubernetes · Pod 自愈 ✅ | 手动删除 8gxr9（10.244.0.6），用 kubectl get pods -o wide -w 观察旧 Pod 仍在 Terminating 时新 Pod ds962 已进入 Pending，随后被调度、创建容器，AGE 1s 时显示 Running。复查 Deployment 恢复 3/3，EndpointSlice 已移除旧 IP 并纳入 10.244.0.8，新 Pod 收到 12 次 Service 请求中的 4 次。 |
+| 2026-12-20 | 31 Kubernetes · 扩容 ✅ | 用 kubectl scale 从 3 扩到 5，新增 fdssl 和 w6r92。起初认为本地文件也会更新。实查集群期望 5、就绪 5，本地 deployment.yaml 仍为 3。服务端预演重新 apply 会将期望改回 3，预演后集群仍为 5/5。 |
+| 2026-12-20 | 31 Kubernetes · 缩容 ✅ | 重新执行 kubectl apply -f deployment.yaml，询问 configured 是否正常。它表示已有资源的配置已更新，缩容结果需另行查验。实查期望、就绪、可用副本数均为 3，fdssl 和 w6r92 已移除。 |
+| 2026-12-20 | 31 Kubernetes · 探针 | 起初认为 readinessProbe 失败会重启容器，随后正确选择 livenessProbe 处理应用死锁。实测 v1 的 /health 返回 404，/todos 返回 200。练习 6 使用无外部依赖的只读示例接口。 |
+| 2026-12-20 | 31 Kubernetes · 练习 6 ✅ | 在容器下配置两个 HTTP 探针，访问 8000 端口的 /todos，检查间隔分别为 5 秒和 10 秒，失败阈值均为 3。8/8 项探针测试通过，kubectl apply --dry-run=server --validate=strict 预检成功，尚未应用。 |
+| 2026-12-20 | 31 Kubernetes · 滚动更新 ✅ | 应用探针配置后观察到先创建新 Pod。镜像仍为 todo-api:v1，模板变化触发新 ReplicaSet 685494dc75 从 0 扩到 3，旧 ReplicaSet 7ff697df47 从 3 缩到 0。首个新 Pod tvxvp 的创建、容器启动、就绪分别发生在 19:54:35、36、37，最终 3/3 就绪。 |
+| 2026-12-20 | 31 Kubernetes ✅ 完成 | 6 道练习，34 项本地测试通过。正确判断首个新 Pod 未就绪时保留 3 个健康旧副本。独立命名空间中仅将新模板的 readiness 路径改成 /health，实测返回 404，新 Pod 为 Running 0/1，旧副本处理全部 12 次请求。临时命名空间已清理。[学习笔记与纠错记录](6生产就绪/31Kubernetes/notes.md) |
 
 ---
 

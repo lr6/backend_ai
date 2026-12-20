@@ -1,0 +1,39 @@
+# 第六阶段 · 31 Kubernetes · 练习 5
+# 运行 3 个副本，镜像为 todo-api:v1，FastAPI 监听 8000。
+# Deployment 只按 app 选 Pod，已有的 todo-service 也要能选中它们。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-deployment
+spec:
+  replicas:  3
+  selector:
+    matchLabels:
+      app:  todo-api
+  template:
+    metadata:
+      labels:
+        app:  todo-api
+        env: prod
+    spec:
+      containers:
+        - name: todo-api
+          image:  todo-api:v1
+          ports:
+            - containerPort:  8000
+          # 练习 6 在这里添加两个 HTTP 探针，与 ports 同级。
+          # 两者都请求当前 Pod 的 /todos，使用容器监听端口。
+          # TODO readinessProbe 每 5 秒检查一次，连续失败 3 次后标记未就绪。
+          readinessProbe:
+            httpGet:
+              path: /todos
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 3
+          # TODO livenessProbe 每 10 秒检查一次，连续失败 3 次后触发重启。
+          livenessProbe:
+            httpGet:
+              path: /todos
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 3

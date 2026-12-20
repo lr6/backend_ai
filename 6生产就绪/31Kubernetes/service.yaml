@@ -1,0 +1,13 @@
+# 第六阶段 · 31 Kubernetes · 练习 4
+# 给标签为 app: todo-api 的 Pod 提供集群内访问入口。
+# 客户端访问 http://todo-service:9000，FastAPI 监听 8000。
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-service
+spec:
+  selector:
+    app:  todo-api
+  ports:
+    - port:  9000
+      targetPort:  8000
