@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+<title id="title">一对一聊天 · 从 Pod 1 到 Pod 2</title>
+<desc id="desc">Pod 1 收到 A 的消息，先提交 PostgreSQL，再查 Redis 在线路由。Redis Pub/Sub 通知 Pod 2，Pod 2 通过本地 WebSocket 发给 B。B 保存消息后回执，Pod 2 更新设备游标。投递遗漏时，Pod 2 可直接查询 PostgreSQL 补收。</desc>
+
+<g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="800" rx="0" fill="#f6f9fd" stroke="none" stroke-width="1.5"/>
+<text x="36" y="53" font-size="31" text-anchor="start" font-weight="700" fill="#132947">一条消息怎样跨 Pod 送达？</text>
+<text x="1164" y="50" font-size="19" text-anchor="end" font-weight="500" fill="#415570">会话 1001   /   A 发给 B   /   第 82 条</text>
+<rect x="258" y="93" width="684" height="134" rx="14" fill="#fff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="600" y="129" font-size="23" text-anchor="middle" font-weight="700" fill="#132947">PostgreSQL   ·   持久化</text>
+<rect x="282" y="148" width="298" height="60" rx="14" fill="#edf3ff" stroke="none" stroke-width="1.5"/>
+<rect x="598" y="148" width="320" height="60" rx="14" fill="#e5f6f0" stroke="none" stroke-width="1.5"/>
+<text x="431" y="174" font-size="19" text-anchor="middle" font-weight="700" fill="#1958ba">messages</text>
+<text x="431" y="196" font-size="16" text-anchor="middle" font-weight="500" fill="#132947">正文、消息 ID、会话内序号</text>
+<text x="758" y="174" font-size="19" text-anchor="middle" font-weight="700" fill="#047361">device_cursors</text>
+<text x="758" y="196" font-size="16" text-anchor="middle" font-weight="500" fill="#132947">按用户、设备、会话记录送达位置</text>
+<path d="M328 346 V229" fill="none" stroke="#1958ba" stroke-width="2.7"/><path transform="translate(328 229) rotate(-90)" fill="#1958ba" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<circle cx="97" cy="282" r="12" fill="#1958ba"/>
+<text x="97" y="288" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">2</text>
+<text x="117" y="288" font-size="18" text-anchor="start" font-weight="600" fill="#1958ba">写入消息并提交</text>
+<path d="M790 346 V229" fill="none" stroke="#047361" stroke-width="2.7"/><path transform="translate(790 229) rotate(-90)" fill="#047361" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<circle cx="552" cy="261" r="12" fill="#047361"/>
+<text x="552" y="267" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">7</text>
+<text x="572" y="267" font-size="18" text-anchor="start" font-weight="600" fill="#047361">按累计 ACK 更新游标</text>
+<path d="M882 229 V346" fill="none" stroke="#b64a0c" stroke-width="2.7" stroke-dasharray="8 6"/><path transform="translate(882 346) rotate(90)" fill="#b64a0c" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<text x="902" y="317" font-size="17" text-anchor="start" font-weight="600" fill="#b64a0c">补收 · 从缺口前开始</text>
+<rect x="24" y="346" width="148" height="158" rx="14" fill="#fff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="98" y="377" font-size="16" text-anchor="middle" font-weight="600" fill="#415570">发送端</text>
+<text x="98" y="416" font-size="26" text-anchor="middle" font-weight="700" fill="#132947">用户 A</text>
+<text x="98" y="452" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">发送</text>
+<text x="98" y="478" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">“你好”</text>
+<rect x="258" y="346" width="184" height="158" rx="14" fill="#edf3ff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="350" y="377" font-size="16" text-anchor="middle" font-weight="600" fill="#1958ba">FastAPI</text>
+<text x="350" y="416" font-size="26" text-anchor="middle" font-weight="700" fill="#132947">Pod 1</text>
+<text x="350" y="452" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">持有 A 的连接</text>
+<text x="350" y="478" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">提交后查路由</text>
+<rect x="502" y="346" width="196" height="158" rx="14" fill="#fff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="600" y="377" font-size="16" text-anchor="middle" font-weight="600" fill="#1958ba">Redis</text>
+<text x="600" y="416" font-size="26" text-anchor="middle" font-weight="700" fill="#132947">Pub/Sub</text>
+<text x="600" y="452" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">频道 pod:2</text>
+<text x="600" y="478" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">发布一次</text>
+<rect x="758" y="346" width="184" height="158" rx="14" fill="#edf3ff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="850" y="377" font-size="16" text-anchor="middle" font-weight="600" fill="#1958ba">FastAPI</text>
+<text x="850" y="416" font-size="26" text-anchor="middle" font-weight="700" fill="#132947">Pod 2</text>
+<text x="850" y="452" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">持有 B 的连接</text>
+<text x="850" y="478" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">按设备投递</text>
+<rect x="1028" y="346" width="148" height="158" rx="14" fill="#fff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="1102" y="377" font-size="16" text-anchor="middle" font-weight="600" fill="#415570">接收端</text>
+<text x="1102" y="416" font-size="26" text-anchor="middle" font-weight="700" fill="#132947">用户 B</text>
+<text x="1102" y="452" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">本地保存</text>
+<text x="1102" y="478" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">按 ID 去重</text>
+<path d="M172 410 H256" fill="none" stroke="#1958ba" stroke-width="2.7"/><path transform="translate(256 410) rotate(0)" fill="#1958ba" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<path d="M442 410 H500" fill="none" stroke="#1958ba" stroke-width="2.7"/><path transform="translate(500 410) rotate(0)" fill="#1958ba" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<path d="M698 410 H756" fill="none" stroke="#1958ba" stroke-width="2.7"/><path transform="translate(756 410) rotate(0)" fill="#1958ba" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<path d="M942 410 H1026" fill="none" stroke="#1958ba" stroke-width="2.7"/><path transform="translate(1026 410) rotate(0)" fill="#1958ba" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<circle cx="187" cy="385" r="12" fill="#1958ba"/>
+<text x="187" y="391" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">1</text>
+<text x="209" y="391" font-size="17" text-anchor="start" font-weight="600" fill="#1958ba">发送</text>
+<text x="472" y="391" font-size="16" text-anchor="middle" font-weight="600" fill="#1958ba">发布</text>
+<text x="728" y="391" font-size="16" text-anchor="middle" font-weight="600" fill="#1958ba">通知</text>
+<circle cx="956" cy="385" r="12" fill="#1958ba"/>
+<text x="956" y="391" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">5</text>
+<text x="976" y="391" font-size="18" text-anchor="start" font-weight="600" fill="#1958ba">推送</text>
+<path d="M1028 478 H944" fill="none" stroke="#047361" stroke-width="2.7"/><path transform="translate(944 478) rotate(180)" fill="#047361" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<circle cx="956" cy="455" r="12" fill="#047361"/>
+<text x="956" y="461" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">6</text>
+<text x="976" y="461" font-size="18" text-anchor="start" font-weight="600" fill="#047361">ACK</text>
+<circle cx="523" cy="313" r="12" fill="#1958ba"/>
+<text x="523" y="319" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">4</text>
+<text x="543" y="319" font-size="18" text-anchor="start" font-weight="600" fill="#1958ba">按 Pod 去重发布</text>
+<rect x="258" y="599" width="684" height="122" rx="14" fill="#fff" stroke="#cad7e8" stroke-width="1.5"/>
+<text x="600" y="635" font-size="23" text-anchor="middle" font-weight="700" fill="#132947">Redis Hash   ·   在线路由</text>
+<text x="600" y="669" font-size="20" text-anchor="middle" font-weight="600" fill="#415570">user:B     /     iphone    →    pod:2:bbb</text>
+<text x="600" y="698" font-size="16" text-anchor="middle" font-weight="500" fill="#415570">每台设备独立过期，旧连接不能删除或续期新连接的记录</text>
+<path d="M350 507 V597" fill="none" stroke="#415570" stroke-width="2.7"/><path transform="translate(350 597) rotate(90)" fill="#415570" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/><path transform="translate(350 507) rotate(270)" fill="#415570" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<circle cx="132" cy="553" r="12" fill="#415570"/>
+<text x="132" y="559" font-size="16" text-anchor="middle" font-weight="700" fill="#fff">3</text>
+<text x="152" y="559" font-size="18" text-anchor="start" font-weight="600" fill="#415570">查询 B 所在的 Pod</text>
+<path d="M850 505 V597" fill="none" stroke="#415570" stroke-width="2.7"/><path transform="translate(850 597) rotate(90)" fill="#415570" d="M0 0 L-14 -7 L-11 0 L-14 7 Z"/>
+<text x="829" y="558" font-size="17" text-anchor="end" font-weight="500" fill="#415570">建连注册、心跳续期、断开清理</text>
+
+<text x="600" y="773" font-size="17" text-anchor="middle" font-weight="500" fill="#415570">蓝线  发送与投递          绿线  客户端回执          橙色虚线  从数据库补收          灰线  在线路由</text>
+</g></svg>
